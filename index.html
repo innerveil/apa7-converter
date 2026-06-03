@@ -198,11 +198,13 @@ Return ONLY valid JSON, no markdown fences:
 
   try {
     renderSteps(1);
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+const response = await fetch('https://apa7-proxy.innerveil.workers.dev', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'claude-sonnet-4-20250514',  
         max_tokens: 8000,
         system: systemPrompt,
         messages: [{ role: 'user', content: [
