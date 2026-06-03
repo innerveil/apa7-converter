@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF to APA 7 Word Converter | Academic Tools</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f4f0; color: #1a1a18; min-height: 100vh; padding: 2rem 1rem; }
+  .container { max-width: 680px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: #6b6b66; margin-bottom: 2rem; }
+  .card { background: #fff; border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+  .drop-zone { border: 1.5px dashed #b4b2a9; border-radius: 10px; padding: 2rem 1rem; text-align: center; cursor: pointer; transition: background 0.2s; }
+  .drop-zone:hover, .drop-zone.drag-over { background: #f5f4f0; }
+  .drop-zone.has-file { border-color: #3b6d11; background: #eaf3de; }
+  .drop-icon { font-size: 36px; color: #b4b2a9; }
+  .drop-label { font-size: 14px; color: #6b6b66; margin-top: 8px; }
+  .drop-sub { font-size: 12px; color: #888780; margin-top: 4px; }
+  .file-name { font-size: 13px; font-weight: 500; color: #3b6d11; margin-top: 8px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group label { display: block; font-size: 12px; color: #6b6b66; margin-bottom: 5px; }
+  select, input[type=text] { width: 100%; padding: 8px 10px; border: 0.5px solid #d3d1c7; border-radius: 8px; font-size: 13px; background: #fff; color: #1a1a18; outline: none; }
+  select:focus, input:focus { border-color: #378add; }
+  .step-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid #f1efe8; font-size: 13px; }
+  .step-row:last-child { border-bottom: none; }
+  .step-num { min-width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .s-pending { background: #f1efe8; color: #888780; }
+  .s-active  { background: #e6f1fb; color: #185fa5; }
+  .s-done    { background: #eaf3de; color: #3b6d11; }
+  .s-error   { background: #fcebeb; color: #a32d2d; }
+  .step-label { color: #6b6b66; }
+  .step-label.active { color: #1a1a18; font-weight: 500; }
+  .progress-track { height: 4px; background: #f1efe8; border-radius: 2px; overflow: hidden; margin: 12px 0 8px; }
+  .progress-fill  { height: 100%; background: #378add; border-radius: 2px; transition: width 0.5s ease; }
+  .convert-btn { width: 100%; padding: 13px; background: #1a1a18; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity 0.2s; }
+  .convert-btn:hover:not(:disabled) { opacity: 0.85; }
+  .convert-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .download-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; background: #eaf3de; color: #27500a; border: 1px solid #97c459; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; }
+  .download-btn:hover { background: #c0dd97; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; background: #e6f1fb; color: #185fa5; font-weight: 500; margin-left: 8px; vertical-align: middle; }
+  .error-box { background: #fcebeb; border-left: 3px solid #e24b4a; border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 13px; color: #a32d2d; }
+  .hidden { display: none; }
+  .note { font-size: 12px; color: #888780; text-align: center; margin-top: 8px; }
+  @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div style="margin-bottom:2rem">
+    <h1>PDF → APA 7 Word Converter <span class="tag">AI-powered</span></h1>
+    <p class="subtitle">Upload any academic PDF and download a fully formatted APA 7th Edition .docx ready for submission</p>
+  </div>
+
+  <div class="card">
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('pdfInput').click()" role="button" tabindex="0" aria-label="Upload PDF file">
+      <div class="drop-icon">⬆</div>
+      <div class="drop-label">Click to upload your PDF</div>
+      <div class="drop-sub">or drag and drop here · PDF files only</div>
+      <div id="fileName" class="file-name hidden"></div>
+    </div>
+    <input type="file" id="pdfInput" accept=".pdf" style="display:none">
+  </div>
+
+  <div class="card">
+    <div class="card-title">Formatting options</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Document type</label>
+        <select id="docType">
+          <option value="dissertation">Doctoral dissertation (DBA/PhD)</option>
+          <option value="thesis">Master's thesis</option>
+          <option value="journal">Journal article</option>
+          <option value="report">Research report</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Font (APA 7 approved)</label>
+        <select id="fontChoice">
+          <option value="Times New Roman">Times New Roman 12pt</option>
+          <option value="Calibri">Calibri 11pt</option>
+          <option value="Arial">Arial 11pt</option>
+          <option value="Georgia">Georgia 11pt</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Institution</label>
+        <input type="text" id="institution" placeholder="e.g. UNITAR" value="UNITAR">
+      </div>
+      <div class="form-group">
+        <label>Author name (optional)</label>
+        <input type="text" id="authorName" placeholder="Your full name">
+      </div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="stepsCard">
+    <div class="card-title">Processing your document</div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div id="stepsList"></div>
+  </div>
+
+  <div class="card hidden" id="downloadCard">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+      <span style="font-size:18px">✓</span>
+      <span style="font-size:14px;font-weight:500;color:#27500a">Your APA 7 document is ready</span>
+    </div>
+    <a id="downloadLink" class="download-btn" download>
+      ↓ &nbsp; Download Word Document (.docx)
+    </a>
+    <p class="note">Open in Microsoft Word · All APA 7 formatting applied</p>
+  </div>
+
+  <div class="hidden error-box" id="errorCard">
+    <span id="errorMsg"></span>
+  </div>
+
+  <button class="convert-btn" id="convertBtn" onclick="startConversion()" disabled>
+    Convert to APA 7 Word Document →
+  </button>
+
+  <p class="note" style="margin-top:12px">Built for UNITAR DBA candidates · APA 7th Edition · Powered by Claude AI</p>
+</div>
+
+<script>
+let pdfBase64 = null;
+
+const pdfInput = document.getElementById('pdfInput');
+const dropZone = document.getElementById('dropZone');
+const convertBtn = document.getElementById('convertBtn');
+
+pdfInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]?.type === 'application/pdf') handleFile(e.dataTransfer.files[0]);
+});
+dropZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') pdfInput.click(); });
+
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    pdfBase64 = reader.result.split(',')[1];
+    dropZone.classList.add('has-file');
+    const fn = document.getElementById('fileName');
+    fn.classList.remove('hidden'); fn.textContent = '✓ ' + file.name;
+    convertBtn.disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+const STEPS = [
+  'Extracting text from PDF',
+  'Analysing document structure',
+  'Applying APA 7 formatting rules',
+  'Formatting headings (5 levels)',
+  'Formatting references & citations',
+  'Generating Word document (.docx)'
+];
+
+function renderSteps(active) {
+  document.getElementById('stepsList').innerHTML = STEPS.map((s, i) => {
+    let cls = 's-pending', icon = i+1, lCls = 'step-label';
+    if (i < active) { cls = 's-done'; icon = '✓'; }
+    else if (i === active) { cls = 's-active'; icon = '…'; lCls = 'step-label active'; }
+    return `<div class="step-row"><div class="step-num ${cls}">${icon}</div><div class="${lCls}">${s}</div></div>`;
+  }).join('');
+  document.getElementById('progressFill').style.width = Math.round((active / STEPS.length) * 100) + '%';
+}
+
+async function startConversion() {
+  if (!pdfBase64) return;
+  document.getElementById('stepsCard').classList.remove('hidden');
+  document.getElementById('downloadCard').classList.add('hidden');
+  document.getElementById('errorCard').classList.add('hidden');
+  convertBtn.disabled = true;
+  renderSteps(0);
+
+  const docType = document.getElementById('docType').value;
+  const font = document.getElementById('fontChoice').value;
+  const institution = document.getElementById('institution').value;
+  const author = document.getElementById('authorName').value;
+
+  const systemPrompt = `You are an expert academic editor. Extract and reformat the PDF content into a structured JSON for an APA 7th edition ${docType}.
+Rules:
+- Detect title, author, abstract, all section headings (mark as level 1-5), body paragraphs, reference list entries
+- Clean up PDF extraction artefacts (broken lines, running headers, page numbers embedded in text)
+- APA 7 heading hierarchy: L1=centred bold, L2=left bold italic, L3=left italic, L4=indented bold inline, L5=indented bold italic inline
+- References: format each as APA 7. Journal articles include DOI as https://doi.org/xxx
+- Preserve paragraph order exactly
+- Institution: ${institution || 'university'}
+- Author: ${author || 'detect from document'}
+Return ONLY valid JSON, no markdown fences:
+{"title":"...","author":"...","institution":"...","abstract":"...","sections":[{"heading":"...","level":1,"paragraphs":["para1","para2"]}],"references":["ref1","ref2"]}`;
+
+  try {
+    renderSteps(1);
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 8000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: [
+          { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdfBase64 } },
+          { type: 'text', text: 'Extract and reformat this document as APA 7 JSON.' }
+        ]}]
+      })
+    });
+
+    renderSteps(2);
+    const data = await response.json();
+    if (data.error) throw new Error(data.error.message);
+    const raw = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+    renderSteps(3); await delay(300);
+    renderSteps(4); await delay(300);
+    renderSteps(5);
+
+    const blob = await buildDocx(parsed, font);
+    document.getElementById('progressFill').style.width = '100%';
+    await delay(400);
+
+    const url = URL.createObjectURL(blob);
+    const link = document.getElementById('downloadLink');
+    link.href = url;
+    link.download = (parsed.title || 'document').replace(/[^a-z0-9]/gi, '_').substring(0, 40) + '_APA7.docx';
+    document.getElementById('downloadCard').classList.remove('hidden');
+    convertBtn.disabled = false;
+  } catch(err) {
+    document.getElementById('errorCard').classList.remove('hidden');
+    document.getElementById('errorMsg').textContent = 'Error: ' + err.message;
+    convertBtn.disabled = false;
+  }
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function buildDocx(data, fontName) {
+  const { Document, Packer, Paragraph, TextRun, AlignmentType, PageBreak } = docx;
+  const fs = fontName === 'Times New Roman' ? 24 : 22;
+  const children = [];
+
+  const para = (text, opts = {}) => new Paragraph({
+    children: [new TextRun({ text, font: fontName, size: fs, ...opts })],
+    alignment: opts.align || AlignmentType.LEFT,
+    indent: opts.indent || undefined,
+    spacing: { line: 480, after: 0, ...(opts.spacing || {}) }
+  });
+
+  // Title page
+  children.push(new Paragraph({ children: [new TextRun({ text: data.title || 'Untitled', bold: true, size: 32, font: fontName })], alignment: AlignmentType.CENTER, spacing: { before: 1440, after: 400, line: 480 } }));
+  if (data.author) children.push(para(data.author, { align: AlignmentType.CENTER, spacing: { after: 200 } }));
+  children.push(para(data.institution || '', { align: AlignmentType.CENTER, spacing: { after: 200 } }));
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+
+  if (data.abstract) {
+    children.push(para('Abstract', { bold: true, align: AlignmentType.CENTER, spacing: { after: 240 } }));
+    children.push(para(data.abstract, { spacing: { after: 0 } }));
+    children.push(new Paragraph({ children: [new PageBreak()] }));
+  }
+
+  for (const sec of (data.sections || [])) {
+    const l = sec.level || 1;
+    if (l === 1) children.push(para(sec.heading, { bold: true, align: AlignmentType.CENTER, spacing: { before: 480, after: 0 } }));
+    else if (l === 2) children.push(para(sec.heading, { bold: true, italics: true, spacing: { before: 480, after: 0 } }));
+    else if (l === 3) children.push(para(sec.heading, { italics: true, spacing: { before: 240, after: 0 } }));
+    else if (l === 4 && sec.paragraphs?.length) {
+      children.push(new Paragraph({ children: [new TextRun({ text: sec.heading + '. ', bold: true, font: fontName, size: fs }), new TextRun({ text: sec.paragraphs[0], font: fontName, size: fs })], indent: { firstLine: 720 }, spacing: { line: 480, after: 0 } }));
+      sec.paragraphs.slice(1).forEach(p => children.push(para(p, { indent: { firstLine: 720 } })));
+      continue;
+    } else if (l === 5 && sec.paragraphs?.length) {
+      children.push(new Paragraph({ children: [new TextRun({ text: sec.heading + '. ', bold: true, italics: true, font: fontName, size: fs }), new TextRun({ text: sec.paragraphs[0], font: fontName, size: fs })], indent: { firstLine: 720 }, spacing: { line: 480, after: 0 } }));
+      sec.paragraphs.slice(1).forEach(p => children.push(para(p, { indent: { firstLine: 720 } })));
+      continue;
+    }
+    (sec.paragraphs || []).forEach(p => children.push(para(p, { indent: { firstLine: 720 } })));
+  }
+
+  if (data.references?.length) {
+    children.push(new Paragraph({ children: [new PageBreak()] }));
+    children.push(para('References', { bold: true, align: AlignmentType.CENTER, spacing: { after: 240 } }));
+    data.references.forEach(r => children.push(new Paragraph({ children: [new TextRun({ text: r, font: fontName, size: fs })], indent: { left: 720, hanging: 720 }, spacing: { line: 480, after: 0 } })));
+  }
+
+  const doc = new Document({
+    sections: [{ properties: { page: { margin: { top: 1440, right: 1440, bottom: 1440, left: 2160 } } }, children }]
+  });
+  return Packer.toBlob(doc);
+}
+</script>
+</body>
+</html>
